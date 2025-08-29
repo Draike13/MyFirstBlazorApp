@@ -1,0 +1,93 @@
+@using System.ComponentModel.DataAnnotations
+@using MyFirstBlazorApp.Models
+@inject MyFirstBlazorApp.Services.AddCarService AddCar
+
+@* Renders only when the service says it's open *@
+@if (AddCar.IsOpen)
+{
+  <div class="modal-backdrop-lite"></div>
+  <div class="modal-lite" role="dialog" aria-modal="true" aria-label="Add Car">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h5 class="m-0">Add Vehicle</h5>
+      </div>
+
+      <div class="modal-body">
+        @if (!string.IsNullOrWhiteSpace(AddCar.Error))
+        {
+            <div class="alert alert-danger">@AddCar.Error</div>
+        }
+
+        <EditForm Model="@AddCar.Model" OnValidSubmit="AddCar.SaveAsync" class="dialog-form">
+          <DataAnnotationsValidator />
+          <ValidationSummary />
+
+          <div class="form-field full-width vin-field">
+            <label class="form-label">VIN</label>
+            <InputText class="form-control" @bind-Value="AddCar.Model.Vin" />
+            <ValidationMessage For="@(() => AddCar.Model.Vin)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Make</label>
+            <InputText class="form-control" @bind-Value="AddCar.Model.Make" />
+            <ValidationMessage For="@(() => AddCar.Model.Make)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Model</label>
+            <InputText class="form-control" @bind-Value="AddCar.Model.Model" />
+            <ValidationMessage For="@(() => AddCar.Model.Model)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Year</label>
+            <InputNumber class="form-control" @bind-Value="AddCar.Model.Year" />
+            <ValidationMessage For="@(() => AddCar.Model.Year)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Trim</label>
+            <InputText class="form-control" @bind-Value="AddCar.Model.Trim" />
+            <ValidationMessage For="@(() => AddCar.Model.Trim)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Color</label>
+            <InputText class="form-control" @bind-Value="AddCar.Model.Color" />
+            <ValidationMessage For="@(() => AddCar.Model.Color)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Mileage</label>
+            <InputText class="form-control" @bind-Value="AddCar.Model.Mileage" />
+            <ValidationMessage For="@(() => AddCar.Model.Mileage)" />
+          </div>
+
+          <div class="form-field full-width notes-field">
+            <label class="form-label">Notes</label>
+            <InputTextArea class="form-control" @bind-Value="AddCar.Model.Notes" />
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" @onclick="AddCar.Close">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save</button>
+          </div>
+        </EditForm>
+      </div>
+    </div>
+  </div>
+}
+
+@code {
+    // Keep this component updated when the service changes state
+    protected override void OnInitialized()
+    {
+        AddCar.Changed += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        AddCar.Changed -= StateHasChanged;
+    }
+}
