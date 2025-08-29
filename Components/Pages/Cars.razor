@@ -1,0 +1,305 @@
+﻿@page "/cars"
+@using MyFirstBlazorApp.Models
+@using System.ComponentModel.DataAnnotations
+@inject MyFirstBlazorApp.Services.CarsService CarsService
+
+<PageTitle>Cars</PageTitle>
+
+<h1 class="mb-3">Cars</h1>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (cars is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <table class="table table-striped table-sm align-middle">
+        <thead>
+            <tr>
+                <!-- records/front-actions column -->
+                <th class="w-1"></th>
+
+                <th @onclick="@(() => SortBy(nameof(Car.Vin)))" role="button">
+                    VIN @SortGlyph(nameof(Car.Vin))
+                </th>
+                <th @onclick="@(() => SortBy(nameof(Car.Year)))" role="button">
+                    Year @SortGlyph(nameof(Car.Year))
+                </th>
+                <th @onclick="@(() => SortBy(nameof(Car.Make)))" role="button">
+                    Make @SortGlyph(nameof(Car.Make))
+                </th>
+                <th @onclick="@(() => SortBy(nameof(Car.Model)))" role="button">
+                    Model @SortGlyph(nameof(Car.Model))
+                </th>
+                <th @onclick="@(() => SortBy(nameof(Car.Mileage)))" role="button">
+                    Mileage @SortGlyph(nameof(Car.Mileage))
+                </th>
+
+                <!-- header actions (icons only; no handlers) -->
+                <th class="text-end">
+                    <span class="btn btn-sm btn-primary me-2" title="Add Car" aria-disabled="true">
+                        <span @onclick="@OpenAdd" class="me-1">🚗</span>+
+                    </span>
+                    <span class="btn btn-sm btn-outline-primary" title="Search Cars" aria-disabled="true">
+                        🔎
+                    </span>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (cars.Count == 0)
+            {
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">No cars found.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var c in SortedCars())
+                {
+                    <tr>
+                        <!-- front actions: icons only; no handlers -->
+                        <td class="text-nowrap">
+                            <span class="btn btn-sm btn-link text-primary" title="Service Records" aria-disabled="true">📝</span>
+                            <span class="btn btn-sm btn-link text-secondary" title="Specs" aria-disabled="true">🛠️</span>
+                        </td>
+
+                        <td>@c.Vin</td>
+                        <td>@c.Year</td>
+                        <td>@c.Make</td>
+                        <td>@c.Model</td>
+                        <td>@c.Mileage</td>
+
+                        <!-- row actions: icons only; no handlers -->
+                        <td class="text-end">
+                            <span class="btn btn-sm btn-outline-primary me-1" title="Edit" aria-disabled="true">✏️</span>
+                            <span class="btn btn-sm btn-outline-danger" title="Delete" aria-disabled="true">🗑️</span>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+}
+
+@if (showAdd)
+{
+  <div class="modal-backdrop-lite"></div>
+  <div class="modal-lite" role="dialog" aria-modal="true" aria-label="Add Car">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h5 class="m-0">Add Vehicle</h5>
+      </div>
+
+      <div class="modal-body">
+        <EditForm Model="@addModel" OnValidSubmit="@SaveAdd" class="dialog-form">
+          <DataAnnotationsValidator />
+          <ValidationSummary />
+
+          <div class="form-field full-width vin-field">
+            <label class="form-label">VIN</label>
+            <InputText class="form-control" @bind-Value="addModel.Vin" />
+            <ValidationMessage For="@(() => addModel.Vin)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Make</label>
+            <InputText class="form-control" @bind-Value="addModel.Make" />
+            <ValidationMessage For="@(() => addModel.Make)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Model</label>
+            <InputText class="form-control" @bind-Value="addModel.Model" />
+            <ValidationMessage For="@(() => addModel.Model)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Year</label>
+            <InputNumber class="form-control" @bind-Value="addModel.Year" />
+            <ValidationMessage For="@(() => addModel.Year)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Trim</label>
+            <InputText class="form-control" @bind-Value="addModel.Trim" />
+            <ValidationMessage For="@(() => addModel.Trim)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Color</label>
+            <InputText class="form-control" @bind-Value="addModel.Color" />
+            <ValidationMessage For="@(() => addModel.Color)" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">Mileage</label>
+            <InputText class="form-control" @bind-Value="addModel.Mileage" />
+            <ValidationMessage For="@(() => addModel.Mileage)" />
+          </div>
+
+          <div class="form-field full-width notes-field">
+            <label class="form-label">Notes</label>
+            <InputTextArea class="form-control" @bind-Value="addModel.Notes" />
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" @onclick="CloseAdd">Cancel</button>
+            <button type="submit" class="btn btn-primary" disabled="@(!isFormValid)">Save</button>
+          </div>
+        </EditForm>
+      </div>
+    </div>
+  </div>
+}
+
+@code
+{
+    private List<Car>? cars;
+    private string? error;
+    // sorting state
+    private string sortColumn = nameof(Car.Year);
+    private bool sortAsc = true;
+
+ // modal state
+    private bool showAdd = false;
+    private CarForm addModel = new();
+    private bool isFormValid => Validate(addModel);
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            cars = await CarsService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    /* -------- Add Modal actions -------- */
+
+    private void OpenAdd()
+    {
+        addModel = new(); // fresh form
+        showAdd = true;
+    }
+
+    private void CloseAdd() => showAdd = false;
+
+    private async Task SaveAdd()
+    {
+        // map form -> entity
+        var newCar = new Car
+        {
+            Vin = addModel.Vin ?? string.Empty,
+            Make = addModel.Make!,
+            Model = addModel.Model!,
+            Year = addModel.Year!,
+            Trim = addModel.Trim ?? string.Empty,
+            Color = addModel.Color ?? string.Empty,
+            Mileage = addModel.Mileage ?? string.Empty,
+            Notes = addModel.Notes ?? string.Empty
+        };
+
+        var created = await CarsService.AddAsync(newCar);
+
+        // add to grid without reloading all
+        cars ??= new List<Car>();
+        cars.Add(created);
+
+        // close modal and re-render
+        showAdd = false;
+        StateHasChanged();
+    }
+
+    private IReadOnlyList<Car> SortedCars()
+    {
+        if (cars is null) return Array.Empty<Car>();
+        IEnumerable<Car> q = cars;
+
+        q = (sortColumn, sortAsc) switch
+        {
+            (nameof(Car.Vin), true) => q.OrderBy(c => c.Vin),
+            (nameof(Car.Vin), false) => q.OrderByDescending(c => c.Vin),
+
+            (nameof(Car.Year), true) => q.OrderBy(c => c.Year),
+            (nameof(Car.Year), false) => q.OrderByDescending(c => c.Year),
+
+            (nameof(Car.Make), true) => q.OrderBy(c => c.Make),
+            (nameof(Car.Make), false) => q.OrderByDescending(c => c.Make),
+
+            (nameof(Car.Model), true) => q.OrderBy(c => c.Model),
+            (nameof(Car.Model), false) => q.OrderByDescending(c => c.Model),
+
+            (nameof(Car.Mileage), true) => q.OrderBy(c => c.Mileage),
+            (nameof(Car.Mileage), false) => q.OrderByDescending(c => c.Mileage),
+
+            _ => q
+        };
+
+        return q.ToList();
+    }
+
+    private void SortBy(string column)
+    {
+        if (sortColumn == column)
+        {
+            sortAsc = !sortAsc;   // toggle direction
+        }
+        else
+        {
+            sortColumn = column;
+            sortAsc = true;
+        }
+    }
+
+    private MarkupString SortGlyph(string column)
+    {
+        if (sortColumn != column) return new MarkupString("");
+        var glyph = sortAsc ? "▲" : "▼";
+        return new MarkupString($"<span class='ms-1'>{glyph}</span>");
+    }
+
+    /* -------- Form model & validation -------- */
+
+    // Separate form model so we can require fields here
+    // without forcing DB columns to be non-null if you don't want that yet.
+    public class CarForm
+    {
+        public string? Vin { get; set; }
+
+        [Required(ErrorMessage = "Car make is required")]
+        public string? Make { get; set; }
+
+        [Required(ErrorMessage = "Car model is required")]
+        public string? Model { get; set; }
+
+        [Required(ErrorMessage = "Car year is required")]
+        [Range(1886, 2100, ErrorMessage = "Year must be between 1886 and 2100")]
+        public int Year { get; set; }
+
+        
+        public string? Trim { get; set; }
+
+      
+        public string? Color { get; set; }
+
+       
+       
+        public string? Mileage { get; set; }
+
+        public string? Notes { get; set; }
+    }
+
+    private static bool Validate(object model)
+    {
+        var ctx = new ValidationContext(model);
+        var results = new List<ValidationResult>();
+        return Validator.TryValidateObject(model, ctx, results, validateAllProperties: true);
+    }
+}

@@ -1,0 +1,42 @@
+# Build artifacts
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+*.cache
+*.log
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# VS Code / Visual Studio
+.vscode/
+.vs/
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# Publish output
+/wwwroot/dist
+/dist
+/publish/
+/out
+
+# ASP.NET scaffolding
+ScaffoldingReadMe.txt
+
+# Secrets
+appsettings.Development.json
+appsettings.*.local.json
+secrets.json
+
+# System
+Thumbs.db
+Desktop.ini

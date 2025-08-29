@@ -1,0 +1,26 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <header class="px-3 top-row bg-dark text-white">
+            <h5 class="m-0 center">Blazor </h5>
+        </header>
+
+        <article class="content px-3">
+            @Body
+        </article>
+        <footer class="px-3 text-center text-muted">
+            Built with .NET @Environment.Version
+        </footer>
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
